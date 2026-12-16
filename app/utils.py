@@ -114,12 +114,18 @@ def read_hr_data(path: Path) -> pd.DataFrame:
         df = pd.read_excel(path, keep_default_na=False)
     else:
         df = pd.read_csv(path, keep_default_na=False)
-        
+
+    return normalize_hr_data(df)
+
+
+def normalize_hr_data(df: pd.DataFrame, reset_send_state: bool = False) -> pd.DataFrame:
+    """Validate contact columns and normalize sender tracking fields."""
+    df = df.copy()
     df.columns = [column.strip().lower() for column in df.columns]
 
     missing = INPUT_COLUMNS - set(df.columns)
     if missing:
-        raise ValueError(f"Missing required CSV columns: {', '.join(sorted(missing))}")
+        raise ValueError(f"Missing required contact columns: {', '.join(sorted(missing))}")
 
     defaults = {
         "role": "",
@@ -135,7 +141,11 @@ def read_hr_data(path: Path) -> pd.DataFrame:
     for column in INPUT_COLUMNS | TRACKING_COLUMNS:
         df[column] = df[column].fillna("")
 
-    df["status"] = df["status"].replace("", "pending")
+    df["status"] = df["status"].astype(str).str.strip().str.lower().replace("", "pending")
+    if reset_send_state:
+        previously_sent = df["status"].isin({"sent", "dry_run"})
+        df.loc[previously_sent, "status"] = "pending"
+        df.loc[previously_sent, ["last_sent_at", "attempts", "error"]] = ["", 0, ""]
     df["attempts"] = pd.to_numeric(df["attempts"], errors="coerce").fillna(0).astype(int)
     return df
 

@@ -203,13 +203,27 @@ python -m app.main --production
 
 ### 4. Scheduled Mode
 
-Runs daily at `09:30` local machine time by default.
+The long-running scheduler below runs daily at `09:30` local machine time and requires its process to stay open.
 
 ```bash
 python -m app.scheduler
 ```
 
-Change the schedule in `app/scheduler.py`.
+For a Windows task that runs without an open terminal, activate the project virtual environment and register the task once:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.\.venv\Scripts\Activate.ps1
+.\setup_daily_task.ps1
+```
+
+The task runs `python -m app.main --production` daily at `09:30` local time. It uses the project directory and current user's virtual-environment Python; the user must be signed in. Review the contacts and resume and configure SMTP credentials in `.env` before registration. This task sends real email.
+
+To run the same production command manually:
+
+```powershell
+& .\.venv\Scripts\python.exe -m app.main --production
+```
 
 ### 5. Streamlit Dashboard
 
@@ -219,7 +233,7 @@ streamlit run app/dashboard.py
 
 Dashboard capabilities:
 
-- Upload HR CSV
+- Upload HR contacts as CSV, `.xlsx`, or `.xls`
 - Upload resume PDF
 - Preview personalized emails
 - Configure batch size and delays

@@ -34,15 +34,15 @@ GREETINGS = [
 ]
 
 INTRO_LINES = [
-    "I am a final year undergraduate at NIT Patna with strong problem-solving skills, reaching out to explore engineering opportunities at {company}.",
-    "I am a final year student at NIT Patna looking for 2-month, 6-month, or full-time software roles, and I wanted to connect after following the work at {company}.",
-    "As a final year student at NIT Patna, I am actively exploring upcoming software opportunities this summer or for 6-month stints at {company}.",
-    "I am a final year undergraduate at NIT Patna with a strong foundation in backend and ML, reaching out to share my profile for 2-month, 6-month, or full-time roles at {company}.",
-    "I am a software engineering candidate in my final year at NIT Patna looking for flexible 2-month to 6-month roles, and the work at {company} caught my attention."
+    "I am a pre-final year Mathematics and Computing undergraduate at NIT Patna with strong problem-solving skills, reaching out to explore 2-month or 6-month summer engineering internships at {company}.",
+    "I am a pre-final year Mathematics and Computing student at NIT Patna looking for a 2-month or 6-month software internship this summer, and I wanted to connect after following the work at {company}.",
+    "As a pre-final year Mathematics and Computing student at NIT Patna, I am actively exploring 2-month and 6-month software internships for this summer at {company}.",
+    "I am a pre-final year Mathematics and Computing undergraduate at NIT Patna with a strong foundation in backend and ML, reaching out to share my profile for 2-month or 6-month summer internships at {company}.",
+    "I am a software engineering candidate in my pre-final year of Mathematics and Computing at NIT Patna looking for a 2-month or 6-month summer internship, and the work at {company} caught my attention."
 ]
 
 VALUE_LINES = [
-    "I have solved 1000+ DSA problems and built production-ready tools like a GenAI ATS Checker. I've attached my resume for your review.",
+    "I have solved 1000+ DSA problems and built production-ready tools like a AI Interviewer. I've attached my resume for your review.",
     "With 1000+ DSA problems solved and experience engineering scalable full-stack platforms using Next.js and Node.js, I am ready to contribute immediately. My resume is attached here for your review.",
     "I bring a strong algorithmic foundation—solving over 1000 DSA problems alongside hands-on experience developing end-to-end ML and backend solutions. Please find my resume attached.",
     "Having solved 1000+ DSA problems and built AI-driven platforms used by real users, I am comfortable jumping straight into production code. My resume is attached for your reference.",

@@ -11,7 +11,7 @@ from email_sender import EmailSender
 from logger import setup_logger
 from main import run_outreach
 from personalization import PersonalizationEngine, build_context
-from utils import load_settings, read_hr_data, save_hr_data
+from utils import load_settings, normalize_hr_data, read_hr_data, save_hr_data
 
 
 STATUS_COLORS = {
@@ -145,19 +145,29 @@ def _render_sidebar(settings):
 
 
 def _render_uploads(settings) -> None:
-    csv_file, resume_file = st.columns(2, gap="large")
-    with csv_file:
-        uploaded_csv = st.file_uploader("Upload HR CSV", type=["csv"])
-        if uploaded_csv and st.button("Save HR CSV"):
-            # , width="stretch"
-            df = pd.read_csv(uploaded_csv, keep_default_na=False)
-            save_hr_data(df, settings.data_file)
-            st.success(f"Saved contacts to {settings.data_file}")
-            st.rerun()
+    contacts_file, resume_file = st.columns(2, gap="large")
+    with contacts_file:
+        uploaded_contacts = st.file_uploader("Upload HR list", type=["csv", "xlsx", "xls"])
+        st.caption("New uploads reset sent and dry-run status; opt-outs, invalid addresses, and do-not-contact entries stay excluded.")
+        if uploaded_contacts and st.button("Replace contact list"):
+            try:
+                extension = Path(uploaded_contacts.name).suffix.lower()
+                if extension == ".csv":
+                    df = pd.read_csv(uploaded_contacts, keep_default_na=False)
+                elif extension in {".xlsx", ".xls"}:
+                    df = pd.read_excel(uploaded_contacts, keep_default_na=False)
+                else:
+                    raise ValueError("Upload a CSV or Excel contact list.")
+
+                df = normalize_hr_data(df, reset_send_state=True)
+                save_hr_data(df, settings.data_file)
+                st.success(f"Saved contacts to {settings.data_file}")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Could not load contact list: {exc}")
     with resume_file:
         uploaded_resume = st.file_uploader("Upload Resume PDF", type=["pdf"])
         if uploaded_resume and st.button("Save Resume"):
-            # , width="stretch"
             settings.resume_file.parent.mkdir(parents=True, exist_ok=True)
             settings.resume_file.write_bytes(uploaded_resume.getbuffer())
             st.success(f"Saved resume to {settings.resume_file}")
@@ -172,9 +182,12 @@ def _load_contacts(path: Path) -> pd.DataFrame:
 
 
 def _load_log(path: Path) -> pd.DataFrame:
-    if not path.exists():
+    if not path.exists() or path.stat().st_size == 0:
         return pd.DataFrame()
-    return pd.read_csv(path, keep_default_na=False)
+    try:
+        return pd.read_csv(path, keep_default_na=False)
+    except pd.errors.EmptyDataError:
+        return pd.DataFrame()
 
 
 def _render_metrics(df: pd.DataFrame) -> None:
@@ -262,7 +275,7 @@ def _start_worker(settings) -> None:
     stop_event = threading.Event()
     st.session_state.stop_event = stop_event
     progress: list[dict[str, str]] = []
-    result_box = {"value": None}
+    result_box: dict[str, object | None] = {"value": None}
     st.session_state.automation_progress = progress
     st.session_state.automation_result = result_box
 
