@@ -51,6 +51,13 @@ def run_outreach(settings_override=None, should_stop=None, progress_callback=Non
         print_status("Another outreach run is already active. Stop it before starting again.", Color.YELLOW)
         return OutreachAnalytics()
 
+    try:
+        return _run_outreach_locked(settings, logger, should_stop, progress_callback)
+    finally:
+        _release_run_lock(lock_handle, lock_path)
+
+
+def _run_outreach_locked(settings, logger, should_stop, progress_callback) -> OutreachAnalytics:
     logger.info(
         "Starting HR outreach automation. dry_run=%s test_mode=%s",
         settings.dry_run,
@@ -69,7 +76,6 @@ def run_outreach(settings_override=None, should_stop=None, progress_callback=Non
         logger.error("Resume validation failed: %s", resume_error)
         print_status(f"Resume validation failed: {resume_error}", Color.RED)
         analytics.failed = len(df)
-        _release_run_lock(lock_handle, lock_path)
         return analytics
 
     sent_count = 0
@@ -218,7 +224,6 @@ def run_outreach(settings_override=None, should_stop=None, progress_callback=Non
     analytics.pending += int(df["status"].astype(str).str.lower().isin(SENDABLE_STATUSES).sum())
     logger.info("Outreach run completed. analytics=%s", analytics)
     _print_analytics(analytics)
-    _release_run_lock(lock_handle, lock_path)
     return analytics
 
 

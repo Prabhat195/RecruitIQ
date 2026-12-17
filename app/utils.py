@@ -72,10 +72,10 @@ def load_settings() -> Settings:
         test_mode=_as_bool(os.getenv("TEST_MODE", "false")),
         test_email=os.getenv("TEST_EMAIL", ""),
         batch_size=int(os.getenv("BATCH_SIZE", "10")),
-        min_delay_between_emails_seconds=int(
+        min_delay_between_emails_seconds=_as_seconds(
             os.getenv("MIN_DELAY_BETWEEN_EMAILS_SECONDS", os.getenv("DELAY_BETWEEN_EMAILS_SECONDS", "45"))
         ),
-        max_delay_between_emails_seconds=int(
+        max_delay_between_emails_seconds=_as_seconds(
             os.getenv("MAX_DELAY_BETWEEN_EMAILS_SECONDS", os.getenv("DELAY_BETWEEN_EMAILS_SECONDS", "120"))
         ),
         delay_between_batches_seconds=int(os.getenv("DELAY_BETWEEN_BATCHES_SECONDS", "900")),
@@ -97,6 +97,14 @@ def load_settings() -> Settings:
 def _as_bool(value: str) -> bool:
     """Convert common environment variable boolean strings into bools."""
     return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _as_seconds(value: str) -> int:
+    """Parse a delay value expressed as a number of seconds."""
+    normalized = value.strip().lower()
+    if normalized.endswith("s"):
+        normalized = normalized[:-1].strip()
+    return int(normalized)
 
 
 def read_hr_data(path: Path) -> pd.DataFrame:
@@ -164,14 +172,18 @@ def save_hr_data(df: pd.DataFrame, path: Path) -> None:
 def append_sent_log(path: Path, row: dict[str, str]) -> None:
     """Append a single outreach event to the send log CSV."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    existing = pd.read_csv(path, keep_default_na=False) if path.exists() else pd.DataFrame()
+    existing = (
+        pd.read_csv(path, keep_default_na=False)
+        if path.exists() and path.stat().st_size > 0
+        else pd.DataFrame()
+    )
     updated = pd.concat([existing, pd.DataFrame([row])], ignore_index=True)
     updated.to_csv(path, index=False)
 
 
 def read_sent_emails(path: Path) -> set[str]:
     """Return recipient emails already recorded as successfully sent."""
-    if not path.exists():
+    if not path.exists() or path.stat().st_size == 0:
         return set()
 
     log_df = pd.read_csv(path, keep_default_na=False)
